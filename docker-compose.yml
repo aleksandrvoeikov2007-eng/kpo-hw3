@@ -1,0 +1,44 @@
+services:
+  store:
+    build:
+      context: .
+      dockerfile: docker/store.Dockerfile
+    volumes:
+      - artifacts:/data
+    restart: unless-stopped
+
+  analyze:
+    build:
+      context: .
+      dockerfile: docker/analyze.Dockerfile
+    environment:
+      STORE_URL: http://store:8081
+    volumes:
+      - reports:/data
+    depends_on:
+      store:
+        condition: service_healthy
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/gateway.Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      STORE_URL: http://store:8081
+      ANALYZE_URL: http://analyze:8082
+    volumes:
+      - submissions:/data
+    depends_on:
+      store:
+        condition: service_healthy
+      analyze:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  artifacts:
+  reports:
+  submissions:

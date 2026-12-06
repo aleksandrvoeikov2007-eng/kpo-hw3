@@ -1,0 +1,287 @@
+openapi: 3.0.3
+info:
+  title: ВышBuild
+  version: 1.0.0
+  description: Приём Go-проектов и синхронная эвристическая проверка через API Gateway.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Состояние
+  - name: Сдачи
+  - name: Отчёты
+  - name: Артефакты
+paths:
+  /:
+    get:
+      tags: [Состояние]
+      summary: Страница загрузки и визуализации отчётов
+      responses:
+        '200':
+          description: HTML-страница
+          content:
+            text/html:
+              schema: {type: string}
+  /health:
+    get:
+      tags: [Состояние]
+      summary: Проверить работоспособность процесса Gateway
+      responses:
+        '200':
+          description: Процесс работает
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, enum: [ok]}
+  /submissions:
+    post:
+      tags: [Сдачи]
+      summary: Загрузить работу и дождаться проверки
+      description: Отрицательная проверка исходников возвращает 201 с success=false. При отказе Analyze после сохранения в ошибке возвращается submission_id для повторной проверки.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [student, assignment_id, file]
+              properties:
+                student:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  example: Иван Петров
+                assignment_id:
+                  $ref: '#/components/schemas/AssignmentID'
+                file:
+                  type: string
+                  format: binary
+                  description: Непустой .go-файл или ZIP, не более 10 МиБ. Содержимое прочих форматов даст отрицательный отчёт.
+      responses:
+        '201':
+          description: Сдача и отчёт сохранены
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Result'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/StorageError'}
+        '502': {$ref: '#/components/responses/BadGateway'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+        '504': {$ref: '#/components/responses/Timeout'}
+  /submissions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      tags: [Сдачи]
+      summary: Получить сдачу и её отчёт
+      description: У сохранённой сдачи без отчёта status=pending и report=null. Недоступность Analyze возвращается как ошибка зависимости.
+      responses:
+        '200':
+          description: Сдача найдена
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Result'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/StorageError'}
+        '502': {$ref: '#/components/responses/BadGateway'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+        '504': {$ref: '#/components/responses/Timeout'}
+  /submissions/{id}/analyze:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    post:
+      tags: [Сдачи]
+      summary: Повторить анализ сохранённой сдачи
+      description: Если отчёт уже существует, возвращается он же. Новая сдача и новый артефакт не создаются. Тело запроса не требуется.
+      responses:
+        '200':
+          description: Анализ завершён или отчёт уже существовал
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Result'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/StorageError'}
+        '502': {$ref: '#/components/responses/BadGateway'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+        '504': {$ref: '#/components/responses/Timeout'}
+  /reports/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      tags: [Отчёты]
+      summary: Получить один отчёт
+      responses:
+        '200':
+          description: Отчёт найден
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Report'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/StorageError'}
+        '502': {$ref: '#/components/responses/BadGateway'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+        '504': {$ref: '#/components/responses/Timeout'}
+  /assignments/{assignment_id}/reports:
+    parameters:
+      - name: assignment_id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/AssignmentID'}
+    get:
+      tags: [Отчёты]
+      summary: Получить все сдачи задания и сводку
+      description: Включает сдачи без отчёта. Если сдач нет, возвращается пустой массив reports и нулевые счётчики.
+      responses:
+        '200':
+          description: Сводка и подробные результаты
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Summary'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '500': {$ref: '#/components/responses/StorageError'}
+        '502': {$ref: '#/components/responses/BadGateway'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+        '504': {$ref: '#/components/responses/Timeout'}
+  /artifacts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      tags: [Артефакты]
+      summary: Скачать исходный файл
+      responses:
+        '200':
+          description: Исходный файл с заголовком Content-Disposition
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/StorageError'}
+        '502': {$ref: '#/components/responses/BadGateway'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+        '504': {$ref: '#/components/responses/Timeout'}
+components:
+  parameters:
+    ID:
+      name: id
+      in: path
+      required: true
+      description: Идентификатор сдачи, артефакта или отчёта
+      schema: {$ref: '#/components/schemas/ID'}
+  schemas:
+    ID:
+      type: string
+      pattern: '^[a-f0-9]{32}$'
+      example: 0123456789abcdef0123456789abcdef
+    AssignmentID:
+      type: string
+      pattern: '^[a-zA-Z0-9А-Яа-яЁё][a-zA-Z0-9А-Яа-яЁё._-]{0,63}$'
+      example: HW-3
+    Artifact:
+      type: object
+      required: [id, filename, size, sha256]
+      properties:
+        id: {$ref: '#/components/schemas/ID'}
+        filename: {type: string, example: main.go}
+        size: {type: integer, minimum: 1, maximum: 10485760}
+        sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+    Submission:
+      type: object
+      required: [id, student, assignment_id, artifact, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/ID'}
+        student: {type: string, example: Иван Петров}
+        assignment_id: {$ref: '#/components/schemas/AssignmentID'}
+        artifact: {$ref: '#/components/schemas/Artifact'}
+        created_at: {type: string, format: date-time}
+    Check:
+      type: object
+      required: [name, success, details]
+      properties:
+        name: {type: string, example: Точка входа}
+        success: {type: boolean}
+        details: {type: string}
+    Report:
+      type: object
+      required: [id, submission_id, assignment_id, status, success, checks, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/ID'}
+        submission_id: {$ref: '#/components/schemas/ID'}
+        assignment_id: {$ref: '#/components/schemas/AssignmentID'}
+        status: {type: string, enum: [passed, failed]}
+        success: {type: boolean}
+        checks:
+          type: array
+          items: {$ref: '#/components/schemas/Check'}
+        created_at: {type: string, format: date-time}
+    Result:
+      type: object
+      required: [submission, report, status]
+      properties:
+        submission: {$ref: '#/components/schemas/Submission'}
+        report:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Report'
+        status: {type: string, enum: [passed, failed, pending]}
+    Summary:
+      type: object
+      required: [assignment_id, total, passed, failed, pending, reports]
+      properties:
+        assignment_id: {$ref: '#/components/schemas/AssignmentID'}
+        total: {type: integer, minimum: 0}
+        passed: {type: integer, minimum: 0}
+        failed: {type: integer, minimum: 0}
+        pending: {type: integer, minimum: 0}
+        reports:
+          type: array
+          items: {$ref: '#/components/schemas/Result'}
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string, example: dependency_unavailable}
+        message: {type: string, example: Сервис анализа недоступен. Повторите запрос позже.}
+        submission_id:
+          description: Возвращается, если сдача уже сохранена и можно повторить её анализ.
+          type: string
+          pattern: '^[a-f0-9]{32}$'
+  responses:
+    BadRequest:
+      description: Некорректные поля, пустой файл или неверный формат запроса
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    TooLarge:
+      description: Превышен размер файла или тела запроса
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    NotFound:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    StorageError:
+      description: Ошибка локального хранилища сервиса
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    BadGateway:
+      description: Некорректный ответ сервиса или несоответствие контрольной суммы
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unavailable:
+      description: Зависимый сервис недоступен
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Timeout:
+      description: Истёк тайм-аут межсервисного запроса
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ВышBuild · Проверка работ</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#142e2b;background:#f2f5ef;--green:#00694f;--muted:#60716c;--line:#d5dfd6}*{box-sizing:border-box}body{margin:0}header{background:#123d32;color:#fff;padding:26px max(24px,calc((100vw - 1180px)/2))}header div{display:flex;justify-content:space-between;align-items:center;gap:20px}.brand{font-size:27px;font-weight:750;letter-spacing:-1px}header p{margin:5px 0 0;color:#cbdbce}header div>span:last-child{font-size:13px;border:1px solid #5b8072;border-radius:20px;padding:5px 12px;color:#d4e5d6}main{max-width:1228px;margin:auto;padding:38px 24px}h1{font-size:32px;letter-spacing:-1px;margin:0 0 7px}h2{font-size:21px;margin:0 0 19px}p{margin:0 0 20px}.muted{color:var(--muted)}.layout{display:grid;grid-template-columns:350px minmax(0,1fr);gap:24px;margin-top:30px;align-items:start}.panel,.report{background:#fff;border:1px solid var(--line);border-radius:14px;padding:25px}.panel.sticky{position:sticky;top:24px}label{display:block;font-weight:600;font-size:14px;margin:17px 0 7px}input{width:100%;border:1px solid #b6c8bc;background:#fcfdfb;border-radius:7px;padding:11px 12px;font:inherit;color:inherit}input:focus{outline:2px solid #63af8d;outline-offset:2px}input[type=file]{font-size:13px;padding:16px 10px;border-style:dashed}button{cursor:pointer;background:var(--green);border:0;border-radius:7px;color:white;font:600 14px system-ui;padding:13px 18px}button:hover{background:#00523e}button:disabled{opacity:.6;cursor:wait}.submit{width:100%;margin-top:22px}.hint{font-size:12px;color:var(--muted);margin:9px 0 0}.query{display:flex;gap:10px;align-items:end}.query label{margin:0 0 7px}.query div{flex:1}.query button{white-space:nowrap;margin-bottom:1px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:24px 0}.stat{padding:14px;background:#edf3ed;border-radius:9px;font-size:12px}.stat strong{font-size:27px;display:block;font-weight:650}.stats .pass{background:#e2f3e7;color:#106443}.stats .fail{background:#fcece5;color:#ab3e23}.report{margin:14px 0;padding:20px}.report-top{display:flex;justify-content:space-between;align-items:start;gap:12px}.student{font-weight:700;font-size:18px;overflow-wrap:anywhere}.meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin:5px 0}.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:15px;padding:5px 10px;white-space:nowrap}.passed{background:#e2f3e7;color:#106443}.failed{background:#fcece5;color:#ab3e23}.pending{background:#fff1cf;color:#795819}.report a{color:var(--green);font-size:13px}.report details{margin-top:15px;border-top:1px solid var(--line);padding-top:12px}.report summary{cursor:pointer;font-size:14px;font-weight:600}.checks{padding:0;list-style:none}.checks li{font-size:14px;padding:8px 0;overflow-wrap:anywhere}.checks small{display:block;color:var(--muted);margin-left:20px;white-space:pre-wrap}.check-pass{color:#106443}.check-fail{color:#ab3e23}.empty{padding:35px 20px;text-align:center;border:1px dashed #b6c8bc;border-radius:10px;color:var(--muted);font-size:14px}.notice{padding:14px 17px;border-radius:8px;background:#e2f3e7;color:#15573d;margin:20px 0 0;overflow-wrap:anywhere}.notice.error{background:#fcece5;color:#8f341e}.notice button{display:block;margin-top:10px}.hidden{display:none}footer{margin-top:28px;color:var(--muted);font-size:12px}@media(max-width:850px){.layout{grid-template-columns:1fr}.panel.sticky{position:static}main{padding-top:25px}h1{font-size:28px}header div>span:last-child{display:none}}@media(max-width:480px){.stats{grid-template-columns:repeat(2,1fr)}.panel{padding:18px}.query{display:block}.query button{margin-top:10px;width:100%}.report-top{flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div><span class="brand">ВышBuild<span style="color:#9edba3">.</span></span><span>Проверка домашних работ</span></div><p>Если зелёное — можно спать</p></header>
+<main>
+<h1>Работа загружена. Что со сборкой?</h1>
+<p class="muted">Отправьте исходники и получите результат проверки структуры и синтаксиса Go.</p>
+<div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
+<div class="layout">
+<section class="panel sticky">
+<h2>Новая сдача</h2>
+<form id="upload">
+<label for="student">Студент</label><input id="student" name="student" placeholder="Иван Петров" maxlength="120" required>
+<label for="assignment">Задание</label><input id="assignment" name="assignment_id" value="HW-3" maxlength="64" required>
+<label for="file">Файл с исходниками</label><input id="file" name="file" type="file" accept=".go,.zip" required>
+<p class="hint">Один .go-файл или ZIP с go.mod и исходниками. До 10 МиБ.</p>
+<button id="send" class="submit" type="submit">Загрузить и проверить</button>
+</form>
+<p class="hint" style="margin-top:18px">Проверка эвристическая: зависимости и типы не проверяются, код не запускается.</p>
+</section>
+<section class="panel">
+<h2>Отчёты по заданию</h2>
+<form id="query" class="query"><div><label for="lookup">Идентификатор задания</label><input id="lookup" value="HW-3" required maxlength="64"></div><button id="refresh">Показать отчёты</button></form>
+<div class="stats" aria-label="Сводка">
+<div class="stat"><strong id="total">0</strong>Всего сдач</div><div class="stat pass"><strong id="passed">0</strong>Успешно</div><div class="stat fail"><strong id="failed">0</strong>С ошибками</div><div class="stat"><strong id="pending">0</strong>Без отчёта</div>
+</div>
+<div id="reports"><div class="empty">Укажите задание, чтобы увидеть сдачи и результаты.</div></div>
+</section>
+</div>
+<footer>ВышBuild · Учебный сервис проверки Go-проектов</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function node(tag,text,className){const element=document.createElement(tag);if(text!==undefined)element.textContent=text;if(className)element.className=className;return element}
+function notice(text,error=false,id){const box=$('notice');box.className='notice'+(error?' error':'');box.replaceChildren(node('span',text));if(id){const button=node('button','Повторить анализ сохранённой сдачи');button.onclick=()=>retry(id,button);box.append(button)}}
+async function request(path,options){const response=await fetch(path,options);const data=await response.json();if(!response.ok){const error=new Error(data.message||'Ошибка запроса');error.submissionID=data.submission_id;throw error}return data}
+async function retry(id,button){button.disabled=true;try{const result=await request('/submissions/'+id+'/analyze',{method:'POST'});$('lookup').value=result.submission.assignment_id;notice('Анализ завершён. Результат сохранён.');await refresh()}catch(error){notice(error.message,true,error.submissionID)}finally{button.disabled=false}}
+function render(data){for(const key of ['total','passed','failed','pending'])$(key).textContent=data[key];const container=$('reports');container.replaceChildren();if(!data.reports.length){container.append(node('div','По этому заданию пока нет сдач.','empty'));return}for(const row of data.reports.slice().reverse()){const card=node('article',undefined,'report');const top=node('div',undefined,'report-top');const info=node('div');info.append(node('div',row.submission.student,'student'));info.append(node('div',new Date(row.submission.created_at).toLocaleString('ru-RU'),'meta'));const badge=node('span',{passed:'Успешно',failed:'Есть ошибки',pending:'Нет отчёта'}[row.status]||row.status,'badge '+row.status);top.append(info,badge);card.append(top);card.append(node('div','Сдача: '+row.submission.id,'meta'));const download=node('a',row.submission.artifact.filename+' · '+row.submission.artifact.size+' байт');download.href='/artifacts/'+row.submission.artifact.id;card.append(download);if(row.report){const details=node('details');details.append(node('summary','Результаты проверок'));const list=node('ul',undefined,'checks');for(const check of row.report.checks){const li=node('li',(check.success?'✓ ':'✕ ')+check.name,check.success?'check-pass':'check-fail');li.append(node('small',check.details));list.append(li)}details.append(list);card.append(details)}else{const button=node('button','Повторить анализ');button.style.marginTop='15px';button.onclick=()=>retry(row.submission.id,button);card.append(node('br'),button)}container.append(card)}}
+async function refresh(){const button=$('refresh');button.disabled=true;try{const data=await request('/assignments/'+encodeURIComponent($('lookup').value.trim())+'/reports');render(data)}catch(error){notice(error.message,true)}finally{button.disabled=false}}
+$('query').onsubmit=event=>{event.preventDefault();$('notice').className='notice hidden';refresh()};
+$('upload').onsubmit=async event=>{event.preventDefault();const file=$('file').files[0];if(!file)return;if(file.size>10*1024*1024){notice('Файл превышает 10 МиБ.',true);return}const button=$('send');button.disabled=true;button.textContent='Идёт проверка…';try{const result=await request('/submissions',{method:'POST',body:new FormData($('upload'))});$('lookup').value=result.submission.assignment_id;notice(result.report.success?'Работа сохранена, все проверки пройдены.':'Работа сохранена. Найдены ошибки — подробности в отчёте.');await refresh()}catch(error){notice(error.message,true,error.submissionID)}finally{button.disabled=false;button.textContent='Загрузить и проверить'}};
+refresh();
+</script>
+</body>
+</html>
